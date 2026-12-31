@@ -1,7 +1,7 @@
 <resources>
     <string name="reading_panel_height">面板高度</string>
     <string name="reading_style_panel">阅读设置</string>
-    <string name="reading_preview_word">预览</string>
+    <string name="reading_preview_sample">风穿过树梢，吹动摊开的书页。“渡船快到了。”她抬起头，看见一盏小小的灯，正从江心缓缓靠近。</string>
     <string name="reading_preview">阅读样式预览</string>
     <string name="reading_text_tab">文字</string>
     <string name="reading_layout_tab">排版</string>
@@ -22,6 +22,9 @@
     <string name="reading_leading">行高</string>
     <string name="reading_paragraph">段落间距</string>
     <string name="reading_margins">页面边距</string>
+    <string name="reading_margin_percent">%1$d%%</string>
+    <string name="reading_double_page">双页视图</string>
+    <string name="reading_double_page_hint">将相邻两页并排显示</string>
     <string name="reading_left">左边距</string>
     <string name="reading_right">右边距</string>
     <string name="reading_top">上边距</string>
@@ -31,7 +34,13 @@
     <string name="reading_indent">首行缩进</string>
     <string name="reading_align">文字对齐</string>
     <string name="reading_start">左对齐</string>
-    <string name="reading_justify">两端对齐</string>
+    <string name="reading_justify">两边对齐</string>
+    <string name="reading_chinese_layout">中文书籍排版</string>
+    <string name="reading_chinese_layout_hint">优化标点换行，默认两边对齐</string>
+    <string name="reading_script">汉字繁简转换</string>
+    <string name="reading_script_original">原文</string>
+    <string name="reading_script_simplified">转简体</string>
+    <string name="reading_script_traditional">转繁体</string>
     <string name="reading_center">居中</string>
     <string name="reading_end">右对齐</string>
     <string name="reading_light">浅色</string>

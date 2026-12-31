@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.wh.reader.R
+import com.wh.reader.core.ui.hapticClick
 
 private val encodings = listOf(null, "UTF-8", "GB18030", "UTF-16LE", "UTF-16BE")
 
@@ -59,18 +60,23 @@ fun ImportOptions(onChoose: (String?) -> Unit, onDismiss: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Text(stringResource(R.string.import_options_description))
+                Text(
+                    stringResource(R.string.import_formats),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 EncodingField(encoding, onSelect = { encoding = it })
             }
         },
         confirmButton = {
-            Button(onClick = { onChoose(encoding) }) {
+            Button(onClick = hapticClick { onChoose(encoding) }) {
                 Icon(painterResource(R.drawable.ic_folder_open), null, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.import_choose_files))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) }
+            TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) }
         },
     )
 }
@@ -79,7 +85,11 @@ fun ImportOptions(onChoose: (String?) -> Unit, onDismiss: () -> Unit) {
 private fun EncodingField(encoding: String?, onSelect: (String?) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     val auto = stringResource(R.string.import_encoding_auto)
-    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+    val openMenu = hapticClick { expanded = true }
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { if (it) openMenu() else expanded = false },
+    ) {
         OutlinedTextField(
             value = encoding ?: auto,
             onValueChange = {},
@@ -105,7 +115,7 @@ private fun EncodingField(encoding: String?, onSelect: (String?) -> Unit) {
                             }
                         }
                     },
-                    onClick = {
+                    onClick = hapticClick {
                         expanded = false
                         onSelect(option)
                     },
@@ -142,7 +152,7 @@ fun ImportStatus(progress: ImportProgress, onCancel: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                TextButton(onClick = onCancel, modifier = Modifier.align(Alignment.End)) {
+                TextButton(onClick = hapticClick(onCancel), modifier = Modifier.align(Alignment.End)) {
                     Text(stringResource(R.string.import_cancel))
                 }
             }
@@ -175,7 +185,7 @@ fun ImportProblems(report: ImportReport, onDismiss: () -> Unit) {
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+            TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.close)) }
         },
     )
 }

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wh.reader.R
 import com.wh.reader.core.ui.PageHeader
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.repository.ShelfSort
 
 @Composable
@@ -93,7 +94,7 @@ private fun SortMenu(order: ShelfSort, onSort: (ShelfSort) -> Unit) {
                     trailingIcon = {
                         if (order == choice) Icon(painterResource(R.drawable.ic_book_check), null)
                     },
-                    onClick = {
+                    onClick = hapticClick {
                         expanded = false
                         onSort(choice)
                     },
@@ -160,5 +161,5 @@ internal fun SelectionToolbar(
 
 @Composable
 private fun Tool(@DrawableRes icon: Int, @StringRes label: Int, onClick: () -> Unit) {
-    IconButton(onClick = onClick) { Icon(painterResource(icon), stringResource(label)) }
+    IconButton(onClick = hapticClick(onClick)) { Icon(painterResource(icon), stringResource(label)) }
 }

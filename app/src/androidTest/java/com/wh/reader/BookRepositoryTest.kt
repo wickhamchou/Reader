@@ -6,8 +6,15 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.wh.reader.data.database.ReaderDatabase
 import com.wh.reader.data.database.ReadingProgress
+import com.wh.reader.data.datasource.ChapterRule
 import com.wh.reader.data.datasource.EmptyTextException
+import com.wh.reader.data.datasource.MAX_NAME_RULES
+import com.wh.reader.data.datasource.NameRule
 import com.wh.reader.data.datasource.UnsupportedBookException
+import com.wh.reader.data.datasource.chapterRule
+import com.wh.reader.data.datasource.loadNames
+import com.wh.reader.data.datasource.saveChapterRule
+import com.wh.reader.data.datasource.saveNames
 import com.wh.reader.data.repository.BookRepository
 import com.wh.reader.data.repository.DuplicateBookException
 import com.wh.reader.data.repository.ReadingVisit
@@ -16,7 +23,9 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 import java.util.UUID
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.After
@@ -262,11 +271,41 @@ class BookRepositoryTest {
     }
 
     @Test
+    fun nameRulesKeepSeparateScopesAcrossImmediateReopenAndLibraryRestart() = runBlocking {
+        val firstId = repo.importBook(Uri.fromFile(File(sandbox, "春.txt").apply { writeText("春日迟迟") }))
+        val secondId = repo.importBook(Uri.fromFile(File(sandbox, "夏.txt").apply { writeText("夏山如碧") }))
+        val first = repo.openBook(firstId).document
+        val second = repo.openBook(secondId).document
+        val local = List(MAX_NAME_RULES) { NameRule("春$it", "秋$it", false) }
+        val shared = List(MAX_NAME_RULES) { NameRule("日$it\\s", "", true, enabled = it % 2 == 0) }
+        repo.saveNames(first, local, emptyList())
+        assertTrue(root.listFiles()!!.all { it.isDirectory })
+        launch(start = CoroutineStart.UNDISPATCHED) { repo.saveNames(first, globalRules = shared) }
+        assertEquals(emptyList<NameRule>() to shared, repo.loadNames(second))
+
+        repo = BookRepository(db, context.contentResolver, root)
+        repo.reconcile()
+        assertEquals(local to shared, repo.loadNames(repo.openBook(firstId).document))
+        repo.remove(setOf(firstId))
+        assertEquals(emptyList<NameRule>() to shared, repo.loadNames(second))
+        repo.saveNames(second, local)
+        repo.saveNames(second, globalRules = emptyList())
+        assertEquals(local to emptyList<NameRule>(), repo.loadNames(second))
+        assertTrue(root.listFiles()!!.all { it.isDirectory })
+    }
+
+    @Test
     fun reimportRepairsMissingCopyWithoutLosingIdentityOrCustomTitle() = runBlocking {
         val source = File(sandbox, "原名.txt").apply { writeText("山中一夜雨，树杪百重泉。") }
         val id = repo.importBook(Uri.fromFile(source))
         repo.rename(id, "山居")
         val entry = repo.books.first().single().entry
+        val names = listOf(NameRule("山中", "林间", false))
+        val rule = ChapterRule("^山中")
+        repo.openBook(id).document.apply {
+            saveNames(names)
+            saveChapterRule(rule)
+        }
         assertTrue(File(root, "${entry.directory}/content.txt").delete())
         val pending = File(root, "pending-${UUID.randomUUID()}").apply { check(mkdir()) }
         File(pending, "source").writeText("中断的导入")
@@ -289,8 +328,26 @@ class BookRepositoryTest {
         assertEquals(replacement.name, restored.entry.sourceName)
         assertEquals(uri.toString(), restored.entry.sourceUri)
         assertTrue(repo.isAvailable(restored.entry))
+        val repaired = repo.openBook(id).document
+        assertEquals(names, repaired.loadNames())
+        assertEquals(rule, repaired.chapterRule())
         assertEquals(listOf(restored.entry.directory), root.list()!!.toList())
         assertEquals(source.readText(), File(root, "${restored.entry.directory}/content.txt").readText())
+    }
+
+    @Test
+    fun repairingRenamedMarkdownPreservesTheParserAndExplicitCharset() = runBlocking {
+        val source = File(sandbox, "江畔.md").apply {
+            writeBytes("# 渡口\n\n**归来**".toByteArray(charset("GB18030")))
+        }
+        val id = repo.importBook(Uri.fromFile(source), forcedEncoding = "GB18030")
+        val copy = source.copyTo(File(sandbox, "备份.txt"))
+        repeat(2) {
+            val entry = repo.books.first().single().entry
+            assertTrue(File(root, "${entry.directory}/index.bin").delete())
+            assertEquals(id, repo.importBook(Uri.fromFile(copy), expectedFingerprint = entry.fingerprint))
+            assertEquals("渡口\n归来\n", repo.openBook(id).document.read(0).text)
+        }
     }
 
     @Test

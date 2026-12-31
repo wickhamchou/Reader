@@ -10,7 +10,7 @@ import java.security.MessageDigest
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-class UnsupportedBookException : IOException("Expected a .txt document")
+class UnsupportedBookException(cause: Throwable? = null) : IOException("Unsupported book", cause)
 
 /** SAF streams need not be seekable or have a known length. Stage a single pass locally. */
 internal class TxtDocuments(private val resolver: ContentResolver) {

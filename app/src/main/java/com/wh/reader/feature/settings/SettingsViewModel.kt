@@ -32,7 +32,7 @@ internal class SettingsViewModel(
     val settings = preferences.state
     val bookCount = books.bookCount.catch { emit(-1) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
-    val license = flow { emit(licenses.readLicense()) }
+    val libraryLicenses = flow { emit(licenses.readLicenses()) }
         .stateIn(viewModelScope, SharingStarted.Lazily, null)
     val cacheInfo = MutableStateFlow(CacheInfo())
     private var cacheJob: Job? = null

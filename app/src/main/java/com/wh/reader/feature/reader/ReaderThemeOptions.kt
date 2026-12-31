@@ -53,6 +53,7 @@ import com.wh.reader.core.designsystem.ReadingPaper
 import com.wh.reader.core.designsystem.ReadingStyle
 import com.wh.reader.core.designsystem.ReadingTheme
 import com.wh.reader.core.designsystem.colors
+import com.wh.reader.core.ui.hapticClick
 
 @Composable
 internal fun ThemeOptions(
@@ -118,10 +119,10 @@ private fun ImageOptions(paper: ReadingPaper, update: (ReadingPaper) -> Unit, pi
             if (image != null) {
                 Image(image.bitmap, null, Modifier.size(60.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
             }
-            FilledTonalButton(onClick = pick) {
+            FilledTonalButton(onClick = hapticClick(pick)) {
                 Text(stringResource(if (image == null) R.string.reading_pick_image else R.string.reading_replace_image))
             }
-            if (image != null) TextButton(onClick = { update(paper.copy(image = null)) }) {
+            if (image != null) TextButton(onClick = hapticClick { update(paper.copy(image = null)) }) {
                 Text(stringResource(R.string.reading_remove_image))
             }
         }
@@ -184,7 +185,7 @@ private fun ThemeChoice(paper: ReadingPaper, active: Boolean, modifier: Modifier
     val shape = if (active) MaterialTheme.shapes.large else MaterialTheme.shapes.small
     Surface(
         selected = active,
-        onClick = select,
+        onClick = hapticClick(select),
         modifier = modifier.heightIn(min = 52.dp).border(
             if (active) 2.dp else 1.dp,
             if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
@@ -248,7 +249,7 @@ private fun ColorField(
                 Box(
                     modifier = Modifier.size(48.dp)
                         .semantics { contentDescription = description }
-                        .selectable(match, role = Role.RadioButton, onClick = { hex = color.hex(); change(color) }),
+                        .selectable(match, role = Role.RadioButton, onClick = hapticClick { hex = color.hex(); change(color) }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Spacer(

@@ -4,6 +4,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import java.io.IOException
 import kotlinx.coroutines.CoroutineScope
@@ -28,6 +29,7 @@ data class AppSettings(
     val sort: ShelfSort = ShelfSort.Imported,
     val showCovers: Boolean = true,
     val historyNewestFirst: Boolean = true,
+    val autoScrollSpeed: Int = 50,
 )
 
 private object Keys {
@@ -39,6 +41,7 @@ private object Keys {
     val sort = stringPreferencesKey("shelf.sort")
     val covers = booleanPreferencesKey("shelf.covers")
     val newest = booleanPreferencesKey("history.newest")
+    val autoScrollSpeed = intPreferencesKey("reader.autoScrollSpeed")
 }
 
 private fun Preferences.settings(): AppSettings = AppSettings(
@@ -50,6 +53,7 @@ private fun Preferences.settings(): AppSettings = AppSettings(
     sort = ShelfSort.entries.find { it.name == this[Keys.sort] } ?: ShelfSort.Imported,
     showCovers = this[Keys.covers] ?: true,
     historyNewestFirst = this[Keys.newest] ?: true,
+    autoScrollSpeed = this[Keys.autoScrollSpeed]?.coerceIn(0, 100) ?: 50,
 )
 
 class AppPreferences(
@@ -83,6 +87,7 @@ class AppPreferences(
                     values[Keys.sort] = next.sort.name
                     values[Keys.covers] = next.showCovers
                     values[Keys.newest] = next.historyNewestFirst
+                    values[Keys.autoScrollSpeed] = next.autoScrollSpeed
                 }
             } catch (_: IOException) {
                 failed.value = true

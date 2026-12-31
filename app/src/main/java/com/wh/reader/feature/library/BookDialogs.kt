@@ -44,7 +44,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import com.wh.reader.R
 import com.wh.reader.core.ui.BookCover
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.database.Book
+import com.wh.reader.data.datasource.formats.formatLabel
+import com.wh.reader.data.datasource.formats.pageCount
 
 @Composable
 fun BookDetails(
@@ -70,7 +73,7 @@ fun BookDetails(
                         modifier = Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
                     )
-                    IconButton(onClick = onDismiss) {
+                    IconButton(onClick = hapticClick(onDismiss)) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
                     }
                 }
@@ -97,7 +100,7 @@ fun BookDetails(
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.error,
                         )
-                        Button(onClick = onReimport, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = hapticClick(onReimport), modifier = Modifier.fillMaxWidth()) {
                             Text(stringResource(R.string.book_restore_original))
                         }
                     }
@@ -106,13 +109,13 @@ fun BookDetails(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 ) {
-                    TextButton(onClick = onDelete) {
+                    TextButton(onClick = hapticClick(onDelete)) {
                         Icon(painterResource(R.drawable.ic_delete), null, Modifier.size(18.dp), colors.error)
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.book_remove), color = colors.error)
                     }
-                    TextButton(onClick = onAssign) { Text(stringResource(R.string.shelf_assign)) }
-                    FilledTonalButton(onClick = onRename) {
+                    TextButton(onClick = hapticClick(onAssign)) { Text(stringResource(R.string.shelf_assign)) }
+                    FilledTonalButton(onClick = hapticClick(onRename)) {
                         Icon(painterResource(R.drawable.ic_edit), null, Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.book_rename))
@@ -143,14 +146,15 @@ private fun BookMetadata(book: Book) {
             Text(
                 text = stringResource(
                     R.string.book_format_size,
-                    entry.encoding,
+                    entry.formatLabel,
                     Formatter.formatFileSize(context, entry.fileSize),
                 ),
                 style = typography.bodyMedium,
                 color = secondary,
             )
             Text(
-                text = stringResource(R.string.book_character_count, entry.charCount),
+                text = entry.pageCount?.let { stringResource(R.string.book_pages_count, it) }
+                    ?: stringResource(R.string.book_character_count, entry.charCount),
                 style = typography.bodyMedium,
                 color = secondary,
             )
@@ -192,11 +196,11 @@ fun RenameBook(book: Book, onSave: (String) -> Unit, onDismiss: () -> Unit) {
             )
         },
         confirmButton = {
-            TextButton(onClick = { onSave(title) }, enabled = title.isNotEmpty()) {
+            TextButton(onClick = hapticClick { onSave(title) }, enabled = title.isNotEmpty()) {
                 Text(stringResource(R.string.book_dialog_save))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) } },
+        dismissButton = { TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) } },
     )
 }
 
@@ -216,10 +220,10 @@ fun ConfirmRemoval(books: List<Book>, onConfirm: () -> Unit, onDismiss: () -> Un
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = books.isNotEmpty()) {
+            TextButton(onClick = hapticClick(onConfirm), enabled = books.isNotEmpty()) {
                 Text(stringResource(R.string.book_remove), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) } },
+        dismissButton = { TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) } },
     )
 }

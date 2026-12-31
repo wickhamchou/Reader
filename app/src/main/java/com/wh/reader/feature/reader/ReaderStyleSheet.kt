@@ -54,9 +54,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wh.reader.R
+import com.wh.reader.core.designsystem.HanScript
+import com.wh.reader.core.designsystem.HorizontalMarginPercent
 import com.wh.reader.core.designsystem.ReadingAlign
 import com.wh.reader.core.designsystem.ReadingFont
 import com.wh.reader.core.designsystem.ReadingStyle
+import com.wh.reader.core.ui.hapticClick
+import com.wh.reader.core.ui.hapticSteps
+import com.wh.reader.core.ui.hapticToggle
 import com.wh.reader.data.repository.ReadingProblem
 import kotlin.math.roundToInt
 
@@ -64,11 +69,13 @@ import kotlin.math.roundToInt
 internal fun ReaderStyleSheet(
     style: ReadingStyle,
     defaults: ReadingDefaultsViewModel,
+    fixedLayout: Boolean = false,
     onDismiss: () -> Unit,
+    onCloseButton: () -> Unit,
 ) {
     val preview = remember { LayoutPreview() }
     ReaderSheet(onDismiss, preview = preview) { close ->
-        ReaderStyleContent(style, defaults, preview) { close(onDismiss) }
+        ReaderStyleContent(style, defaults, preview, fixedLayout = fixedLayout) { close(onCloseButton) }
     }
 }
 
@@ -79,10 +86,16 @@ internal fun ReaderStyleContent(
     preview: LayoutPreview,
     onChapters: (() -> Unit)? = null,
     initialTab: Int = 0,
+    fixedLayout: Boolean = false,
     onDismiss: () -> Unit,
 ) {
     val title = stringResource(R.string.reading_style_panel)
-    var tab by rememberSaveable { mutableIntStateOf(initialTab) }
+    val tabs = listOfNotNull(
+        R.string.reading_text_tab.takeUnless { fixedLayout },
+        R.string.reading_layout_tab,
+        R.string.reading_theme_tab,
+    )
+    var tab by rememberSaveable(fixedLayout) { mutableIntStateOf(if (fixedLayout) 0 else initialTab) }
     val loading by defaults.loading.collectAsStateWithLifecycle()
     val failed by defaults.failed.collectAsStateWithLifecycle()
     val ready by defaults.ready.collectAsStateWithLifecycle()
@@ -115,7 +128,7 @@ internal fun ReaderStyleContent(
         Column(Modifier.fillMaxSize()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onChapters != null) {
-                    IconButton(onClick = onChapters) {
+                    IconButton(onClick = hapticClick(onChapters)) {
                         Icon(painterResource(R.drawable.ic_reader_contents), stringResource(R.string.reader_lookup_chapters))
                     }
                 }
@@ -124,14 +137,10 @@ internal fun ReaderStyleContent(
                     modifier = Modifier.weight(1f),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                 ) {
-                    listOf(
-                        R.string.reading_text_tab,
-                        R.string.reading_layout_tab,
-                        R.string.reading_theme_tab,
-                    ).forEachIndexed { index, label ->
+                    tabs.forEachIndexed { index, label ->
                         Tab(
                             selected = index == tab,
-                            onClick = { tab = index },
+                            onClick = hapticClick { tab = index },
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
                             Text(
@@ -142,7 +151,7 @@ internal fun ReaderStyleContent(
                         }
                     }
                 }
-                IconButton(onClick = onDismiss) {
+                IconButton(onClick = hapticClick(onDismiss)) {
                     Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
                 }
             }
@@ -163,7 +172,7 @@ internal fun ReaderStyleContent(
                         Modifier.weight(1f), color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium,
                     )
-                    if (problem != ReadingProblem.Load) IconButton(onClick = {
+                    if (problem != ReadingProblem.Load) IconButton(onClick = hapticClick {
                         if (failed != null) defaults.failed.value = null else defaults.problem.value = null
                     }) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.close))
@@ -193,16 +202,16 @@ internal fun ReaderStyleContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (customized) {
-                                TextButton(onClick = defaults::reset, enabled = !loading) {
+                                TextButton(onClick = hapticClick(defaults::reset), enabled = !loading) {
                                     Text(stringResource(R.string.reading_reset_style))
                                 }
                             }
                         }
                     }
                     CompositionLocalProvider(LocalStylePreview provides preview) {
-                        when (tab) {
-                            0 -> TextOptions(style, wide, defaults::change) { pick(AssetTarget.Font) }
-                            1 -> LayoutOptions(style, wide, defaults::change)
+                        when (tabs[tab]) {
+                            R.string.reading_text_tab -> TextOptions(style, wide, defaults::change) { pick(AssetTarget.Font) }
+                            R.string.reading_layout_tab -> LayoutOptions(style, wide, fixedLayout, defaults::change)
                             else -> ThemeOptions(style, wide, defaults::change, ::pick)
                         }
                     }
@@ -242,7 +251,7 @@ private fun TextOptions(style: ReadingStyle, wide: Boolean, change: (ReadingStyl
             if (style.font == ReadingFont.Custom && style.customFont != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(style.customFont.name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton(onClick = pickFont) { Text(stringResource(R.string.reading_replace_font)) }
+                    TextButton(onClick = hapticClick(pickFont)) { Text(stringResource(R.string.reading_replace_font)) }
                 }
             }
         }
@@ -266,9 +275,17 @@ private fun TextOptions(style: ReadingStyle, wide: Boolean, change: (ReadingStyl
 private fun LayoutOptions(
     style: ReadingStyle,
     wide: Boolean,
+    fixedLayout: Boolean,
     change: (ReadingStyle) -> Unit,
 ) {
     OptionColumns(wide, first = {
+        if (fixedLayout) {
+            ReaderSwitch(R.string.reading_double_page, style.doublePage, R.string.reading_double_page_hint) {
+                change(style.copy(doublePage = it))
+            }
+            if (wide) SystemBarOptions(style, change)
+            return@OptionColumns
+        }
         ReaderOption {
             Adjustment(
                 R.string.reading_leading,
@@ -292,6 +309,19 @@ private fun LayoutOptions(
                 Text(stringResource(it.label))
             }
         }
+        ReaderSwitch(R.string.reading_chinese_layout, style.chineseLayout, R.string.reading_chinese_layout_hint) {
+            val align = when {
+                it -> ReadingAlign.Justify
+                style.align == ReadingAlign.Justify -> ReadingAlign.Start
+                else -> style.align
+            }
+            change(style.copy(chineseLayout = it, align = align))
+        }
+        ReaderOption(title = R.string.reading_script) {
+            ChoiceGroup(HanScript.entries, style.script, { change(style.copy(script = it)) }) {
+                Text(stringResource(it.label))
+            }
+        }
     }, second = {
         ReaderOption {
             Text(
@@ -302,17 +332,30 @@ private fun LayoutOptions(
             Column(verticalArrangement = Arrangement.spacedBy(if (wide) 12.dp else 4.dp)) {
                 Distance(R.string.reading_top, style.topMargin) { change(style.copy(topMargin = it)) }
                 Distance(R.string.reading_bottom, style.bottomMargin) { change(style.copy(bottomMargin = it)) }
-                Distance(R.string.reading_left, style.leftMargin) { change(style.copy(leftMargin = it)) }
-                Distance(R.string.reading_right, style.rightMargin) { change(style.copy(rightMargin = it)) }
+                HorizontalMargin(R.string.reading_left, style.leftMargin) { change(style.copy(leftMargin = it)) }
+                HorizontalMargin(R.string.reading_right, style.rightMargin) { change(style.copy(rightMargin = it)) }
             }
         }
-        ReaderSwitch(R.string.reading_show_status_bar, style.showStatusBar) {
-            change(style.copy(showStatusBar = it))
-        }
-        ReaderSwitch(R.string.reading_show_navigation_bar, style.showNavigationBar) {
-            change(style.copy(showNavigationBar = it))
-        }
+        if (!fixedLayout || !wide) SystemBarOptions(style, change)
     })
+}
+
+@Composable
+private fun SystemBarOptions(style: ReadingStyle, change: (ReadingStyle) -> Unit) {
+    ReaderSwitch(R.string.reading_show_status_bar, style.showStatusBar) {
+        change(style.copy(showStatusBar = it))
+    }
+    ReaderSwitch(R.string.reading_show_navigation_bar, style.showNavigationBar) {
+        change(style.copy(showNavigationBar = it))
+    }
+}
+
+@Composable
+private fun HorizontalMargin(@StringRes label: Int, value: Int, change: (Int) -> Unit) {
+    Adjustment(
+        label, stringResource(R.string.reading_margin_percent, value), value, HorizontalMarginPercent,
+        revealPage = true, onChange = change,
+    )
 }
 
 @Composable
@@ -334,7 +377,7 @@ internal fun <T> ChoiceGroup(
         choices.forEach { choice ->
             ToggleButton(
                 checked = choice == selected,
-                onCheckedChange = { if (it) onSelect(choice) },
+                onCheckedChange = hapticToggle { if (it) onSelect(choice) },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) { label(choice) }
         }
@@ -369,10 +412,7 @@ internal fun Adjustment(
                 contentDescription = label
                 stateDescription = display
             },
-            onValueChange = {
-                slider.value = it
-                onChange(it.roundToInt())
-            },
+            onValueChange = slider.hapticSteps(onChange),
         )
     }
 }

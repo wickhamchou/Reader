@@ -68,17 +68,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.wh.reader.R
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.datasource.IndexedText
 import com.wh.reader.data.datasource.SearchHit
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 @Composable
-fun ReaderLookup(
+internal fun ReaderLookup(
     bookId: Long,
     document: IndexedText,
     search: Boolean,
     position: Long,
+    transform: ReadingTextTransform,
     onJump: (Long, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -87,7 +89,7 @@ fun ReaderLookup(
     }
     if (!search) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            ChapterDrawer(model, document.charCount, position, { onJump(it, null) }, onDismiss)
+            ChapterDrawer(model, document.charCount, position, transform, { onJump(it, null) }, onDismiss)
         }
         return
     }
@@ -96,6 +98,7 @@ fun ReaderLookup(
         Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
             SearchPanel(
                 model,
+                transform,
                 onJump = { target, term -> closeThen { onJump(target, term) } },
                 onDismiss = { closeThen(onDismiss) },
             )
@@ -106,6 +109,7 @@ fun ReaderLookup(
 @Composable
 private fun SearchPanel(
     model: ReaderLookupViewModel,
+    transform: ReadingTextTransform,
     onJump: (Long, String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -130,7 +134,7 @@ private fun SearchPanel(
             placeholder = { Text(stringResource(R.string.reader_lookup_placeholder)) },
             trailingIcon = if (state.query.isNotEmpty()) {
                 {
-                    IconButton(onClick = { model.editQuery("") }) {
+                    IconButton(onClick = hapticClick { model.editQuery("") }) {
                         Icon(painterResource(R.drawable.ic_close), stringResource(R.string.reader_lookup_clear))
                     }
                 }
@@ -138,7 +142,7 @@ private fun SearchPanel(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         )
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.close)) }
     }
     if (state.query.length == MAX_QUERY_LENGTH) {
         Text(
@@ -167,14 +171,14 @@ private fun SearchPanel(
         )
         if (state.offset > 0 || state.hasNext) {
             val chevron = painterResource(R.drawable.ic_chevron_right)
-            IconButton(onClick = { model.turnPage(false) }, enabled = state.offset > 0) {
+            IconButton(onClick = hapticClick { model.turnPage(false) }, enabled = state.offset > 0) {
                 Icon(chevron, stringResource(R.string.reader_lookup_previous), Modifier.rotate(180f))
             }
             Text(
                 stringResource(R.string.reader_lookup_page, state.offset / MATCHES_PER_PAGE + 1),
                 style = MaterialTheme.typography.labelLarge,
             )
-            IconButton(onClick = { model.turnPage(true) }, enabled = state.hasNext) {
+            IconButton(onClick = hapticClick { model.turnPage(true) }, enabled = state.hasNext) {
                 Icon(chevron, stringResource(R.string.reader_lookup_next))
             }
         }
@@ -188,7 +192,7 @@ private fun SearchPanel(
         ) {
             itemsIndexed(state.page?.hits.orEmpty(), key = { _, hit -> hit.position }) { index, hit ->
                 ListItem(
-                    onClick = { onJump(hit.position, state.term) },
+                    onClick = hapticClick { onJump(hit.position, state.term) },
                     leadingContent = {
                         Text(
                             text = (state.offset + index + 1L).toString(),
@@ -196,26 +200,27 @@ private fun SearchPanel(
                             color = MaterialTheme.colorScheme.primary,
                         )
                     },
-                ) { MatchText(hit) }
+                ) { MatchText(hit, transform) }
             }
         }
     }
 }
 
 @Composable
-private fun MatchText(hit: SearchHit) {
+private fun MatchText(hit: SearchHit, transform: ReadingTextTransform) {
     val colors = MaterialTheme.colorScheme
-    val annotated = remember(hit, colors) {
+    val annotated = remember(hit, colors, transform) {
+        val display = transform.apply(hit.context)
         buildAnnotatedString {
-            append(hit.context)
+            append(display.text)
             addStyle(
                 SpanStyle(
                     color = colors.onTertiaryContainer,
                     background = colors.tertiaryContainer,
                     fontWeight = FontWeight.Bold,
                 ),
-                hit.highlightStart,
-                hit.highlightEnd,
+                display.displayOffset(hit.highlightStart),
+                display.displayOffset(hit.highlightEnd, end = true),
             )
         }
     }
@@ -227,6 +232,7 @@ private fun ChapterDrawer(
     model: ReaderLookupViewModel,
     charCount: Long,
     position: Long,
+    transform: ReadingTextTransform,
     onJump: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -265,7 +271,7 @@ private fun ChapterDrawer(
             ) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
                     ChapterPanel(
-                        model, charCount, position,
+                        model, charCount, position, transform,
                         onJump = { target -> afterClose = { onJump(target) } },
                         onDismiss = { afterClose = dismiss },
                     )
@@ -284,25 +290,36 @@ private fun ChapterPanel(
     model: ReaderLookupViewModel,
     charCount: Long,
     position: Long,
+    transform: ReadingTextTransform,
     onJump: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
     LaunchedEffect(model) { model.loadChapters() }
     val result by model.chapters.collectAsStateWithLifecycle()
+    val index = result?.getOrNull()
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (editing && index != null) {
+        ChapterRuleDialog(model, index, transform, onDismissOutside = onDismiss) { editing = false }
+    }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
             stringResource(R.string.reader_lookup_chapters),
             modifier = Modifier.weight(1f).padding(start = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
-        TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+        if (model.canEditChapters) {
+            IconButton(onClick = hapticClick { editing = true }, enabled = index != null) {
+                Icon(painterResource(R.drawable.ic_settings), stringResource(R.string.reader_chapter_rule))
+            }
+        }
+        TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.close)) }
     }
-    val chapters = result?.getOrNull()
+    val chapters = index?.entries
     when {
         result == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
         chapters == null -> LookupError(model::loadChapters)
         chapters.isEmpty() -> PercentJump(charCount, onJump)
-        else -> {
+        else -> key(index.rule) {
             val current = chapters.binarySearchBy(position) { it.position }
                 .let { if (it < 0) -it - 2 else it }
             val list = rememberLazyListState(initialFirstVisibleItemIndex = current.coerceAtLeast(0))
@@ -314,11 +331,11 @@ private fun ChapterPanel(
                 itemsIndexed(chapters, key = { _, chapter -> chapter.position }) { index, chapter ->
                     ListItem(
                         selected = index == current,
-                        onClick = { onJump(chapter.position) },
+                        onClick = hapticClick { onJump(chapter.position) },
                         trailingContent = {
                             Text(stringResource(R.string.reader_lookup_percent, chapter.position * 100.0 / charCount))
                         },
-                    ) { Text(chapter.title) }
+                    ) { Text(remember(chapter, transform) { transform.apply(chapter.title).text }) }
                 }
             }
         }
@@ -350,7 +367,7 @@ private fun PercentJump(charCount: Long, onJump: (Long) -> Unit) {
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Go),
             keyboardActions = KeyboardActions(onGo = { jump() }),
         )
-        Button(onClick = jump, enabled = percent != null, modifier = Modifier.align(Alignment.End)) {
+        Button(onClick = hapticClick(jump), enabled = percent != null, modifier = Modifier.align(Alignment.End)) {
             Text(stringResource(R.string.reader_lookup_jump))
         }
     }
@@ -364,6 +381,6 @@ private fun LookupError(onRetry: () -> Unit) {
             modifier = Modifier.weight(1f),
             color = MaterialTheme.colorScheme.error,
         )
-        TextButton(onClick = onRetry) { Text(stringResource(R.string.reader_lookup_retry)) }
+        TextButton(onClick = hapticClick(onRetry)) { Text(stringResource(R.string.reader_lookup_retry)) }
     }
 }

@@ -31,6 +31,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.wh.reader.R
+import com.wh.reader.core.ui.hapticClick
+import com.wh.reader.core.ui.hapticToggle
 
 internal data class Setting(
     @param:StringRes val title: Int,
@@ -63,13 +65,14 @@ internal fun SettingsGroup(@StringRes label: Int, vararg items: Setting?) {
                     shapes = shapes, colors = colors, leadingContent = icon, supportingContent = detail,
                 ) { title() }
                 item.checked != null -> SegmentedListItem(
-                    checked = item.checked, onCheckedChange = { item.action() },
+                    checked = item.checked, onCheckedChange = hapticToggle { item.action() },
                     shapes = shapes.copy(selectedShape = shapes.shape), colors = colors,
                     leadingContent = icon, supportingContent = detail,
                     trailingContent = { Switch(checked = item.checked, onCheckedChange = null) },
                 ) { title() }
                 else -> SegmentedListItem(
-                    onClick = item.action, shapes = shapes, colors = colors, leadingContent = icon, supportingContent = detail,
+                    onClick = hapticClick(item.action), shapes = shapes, colors = colors,
+                    leadingContent = icon, supportingContent = detail,
                     trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null) },
                 ) { title() }
             }
@@ -93,12 +96,14 @@ internal fun <T> ChoiceDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).selectableGroup()) {
                 items.forEach { item ->
+                    val select = hapticClick {
+                        onSelect(item)
+                        onDismiss()
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                            .selectable(item == selected, role = Role.RadioButton) {
-                                onSelect(item)
-                                onDismiss()
-                            }.padding(horizontal = 8.dp),
+                            .selectable(item == selected, role = Role.RadioButton, onClick = select)
+                            .padding(horizontal = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
@@ -110,7 +115,7 @@ internal fun <T> ChoiceDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) }
+            TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) }
         },
     )
 }

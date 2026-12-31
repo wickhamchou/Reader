@@ -45,6 +45,10 @@ internal class ReadingPreferences(
     private val dirty = mutableMapOf<ReadingProfile, ReadingStyle?>()
     private val removed = mutableSetOf<Long>()
     private val writes = Channel<Boolean>(Channel.CONFLATED)
+    // Base legacy dp conversion on the short side, independent of launch orientation.
+    private val legacyWidthDp = context.resources.configuration.run {
+        smallestScreenWidthDp.takeIf { it > 0 } ?: screenWidthDp.takeIf { it > 0 } ?: 400
+    }
     // Only in-memory updates use the monitor. File loads, commits and pruning share an IO mutex.
     private val storage = Mutex()
 
@@ -97,7 +101,7 @@ internal class ReadingPreferences(
             try {
                 storage.withLock {
                     if (!synchronized(this) { active(profile) }) return
-                    val saved = store.data.first()
+                    val saved = if (profile === defaults) store.readWithMigratedMargins(legacyWidthDp) else store.data.first()
                     // A previous process may have stopped between the DataStore commit and
                     // cleanup. Finish that work before restore publishes the ready state.
                     if (profile === defaults) prune(saved)

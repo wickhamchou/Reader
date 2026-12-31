@@ -1,0 +1,21 @@
+<resources>
+    <string name="reader_name_replace">名字替换</string>
+    <string name="name_rule_hint">替换名留空可隐藏原名。搜索时仍用原名。</string>
+    <string name="name_rule_book">本书</string>
+    <string name="name_rule_global">所有书籍</string>
+    <string name="name_rule_filter">搜索规则</string>
+    <string name="name_rule_no_match">没有匹配的规则</string>
+    <string name="name_rule_add">添加规则</string>
+    <string name="name_rule_remove">删除规则</string>
+    <string name="name_rule_from">原名</string>
+    <string name="name_rule_to">替换名</string>
+    <string name="name_rule_regex">正则表达式</string>
+    <string name="name_rule_apply">启用</string>
+    <string name="name_rule_missing">请输入原名</string>
+    <string name="name_rule_unchanged">替换名与原名相同</string>
+    <string name="name_rule_length">原名和替换名各限 128 个字符</string>
+    <string name="name_rule_full">每个范围最多 100 条规则，请先删除一条</string>
+    <string name="name_rule_check">请检查「%1$s」中的规则</string>
+    <string name="name_rule_invalid">表达式无效、过于复杂或可匹配空文本</string>
+    <string name="name_rule_duplicate">这条规则已存在</string>
+</resources>

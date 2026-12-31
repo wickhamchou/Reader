@@ -62,6 +62,50 @@ class IndexedTextTest {
     }
 
     @Test
+    fun mixedChapterFormatsRetainTraditionalTitlesAndRejectProseAndAdjacentDuplicates() = runBlocking {
+        val titles = listOf(
+            "正文 第一章 转身", "【第貳話】離開", "第三折 错身", "第四節 夜雨",
+            "Section 5: Return", "EPISODE VI", "Глава 7", "第八章：", "第九章 归途。", "Chapter Eleven: Rain", "後記",
+        )
+        val text = titles.joinToString("\n") { "　$it\n$it\n第一回合打平\n第一节课开始\n第二集合并\n第六章里介绍了它。" }
+        assertEquals(titles.map { Chapter(it, text.indexOf(it).toLong()) }, open(text).chapters().last())
+    }
+
+    @Test
+    fun inferredChaptersRequireRepeatedMarkersWithInterveningBodyText() = runBlocking {
+        for (labels in listOf(
+            listOf("1. 海风", "2. 渡口", "3. 夜航"),
+            listOf("一", "二", "三"),
+            listOf("【海风】", "【渡口】", "【夜航】"),
+        )) {
+            val text = "序章\n" + labels.joinToString("\n") { "$it\n🌉 这里是正文。" } + "\n尾声"
+            assertEquals(listOf("序章") + labels + "尾声", open(text).chapters().last().map { it.title })
+        }
+        assertTrue(open("采购清单\n1. 蔬菜\n2. 肉类\n3. 调料\n4. 茶叶").chapters().last().isEmpty())
+    }
+
+    @Test
+    fun customRuleIsPreviewableBeforeCommitAndCanRestoreEmbeddedToc() = runBlocking {
+        val text = "第一章 开始\n🌉\n　地点：河边\n地点：桥下。\n地点：山重水复疑无路\n地点：码头"
+        val document = open(text)
+        val last = text.indexOf("地点：码头").toLong()
+        val embedded = listOf(Chapter("起点", 0), Chapter("终点", last))
+        writeBookChapters(folder.root, embedded.reversed() + Chapter("重复锚点", last))
+        val custom = ChapterRule("^地点：", maxLength = 6, excludedEndings = "。")
+        val expected = listOf(Chapter("地点：河边", text.indexOf("地点：河边").toLong()), Chapter("地点：码头", last))
+        assertEquals(expected, document.scanChapters(custom).last())
+        assertEquals(embedded, document.chapters().last())
+        document.saveChapterRule(custom)
+        val reopened = IndexedText.open(folder.root, document.charCount)
+        assertEquals(expected, reopened.chapters().last())
+        reopened.saveChapterRule(null)
+        assertEquals(embedded, reopened.chapters().last())
+        File(folder.root, "chapters.bin").writeBytes(byteArrayOf(0, 0, 0, 2))
+        assertEquals(listOf(Chapter("第一章 开始", 0)), reopened.chapters().last())
+        assertTrue(runCatching { ChapterRule("[") }.exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
     fun matchesAcrossBlocksWithWholeCodePointsOnBothSidesOfTheSnippet() = runBlocking {
         val left = "🌳" + "前".repeat(27)
         val right = "后".repeat(27) + "🌊"

@@ -45,6 +45,7 @@ class AppPreferencesTest {
             grid = false, sort = ShelfSort.Title, showCovers = false,
             mode = ThemeMode.Dark, amoled = true, dynamicColor = false, accent = Accent.Iris,
             historyNewestFirst = false,
+            autoScrollSpeed = 74,
         )
         withStore { store, scope ->
             store.edit { it[readingSize] = 23 }
@@ -59,6 +60,7 @@ class AppPreferencesTest {
             preferences.update { it.copy(dynamicColor = false, accent = Accent.Iris) }
             preferences.update { it.copy(showCovers = false) }
             preferences.update { it.copy(mode = ThemeMode.Dark, amoled = true) }
+            preferences.update { it.copy(autoScrollSpeed = 74) }
             preferences.update { it.copy(historyNewestFirst = false) }
             state.first { it == expected }
         }

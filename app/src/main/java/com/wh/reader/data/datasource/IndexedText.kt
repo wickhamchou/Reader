@@ -4,10 +4,13 @@ import java.io.DataInputStream
 import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
+import com.wh.reader.data.datasource.formats.BookPages
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -26,6 +29,7 @@ class IndexedText private constructor(
     private val byteCount: Long,
     val blockCount: Int,
     val charCount: Long,
+    internal val pages: BookPages?,
 ) {
     companion object {
         // TxtNormalizer stores one pair of Longs per block and a final pair at EOF.
@@ -46,7 +50,7 @@ class IndexedText private constructor(
                 validate(index.readLong() == 0L && index.readLong() == 0L)
                 index.seek(size - ENTRY_SIZE)
                 validate(index.readLong() == charCount && index.readLong() == bytes)
-                IndexedText(content, offsets, bytes, count.toInt(), charCount)
+                IndexedText(content, offsets, bytes, count.toInt(), charCount, BookPages.open(dir, charCount))
             }
         }
 
@@ -61,7 +65,11 @@ class IndexedText private constructor(
     // exposing a partly built index to another search or retaining old queries.
     @Volatile internal var lastSearch: MatchIndex? = null
 
-    fun chapters(): Flow<List<Chapter>> = scanChapters()
+    internal val directory: File get() = checkNotNull(content.parentFile)
+
+    fun chapters(): Flow<List<Chapter>> = flow {
+        emitAll(scanChapters(chapterRule()))
+    }
 
     fun search(query: String, offset: Int = 0, limit: Int = 60): Flow<SearchPage> =
         scanMatches(query, offset, limit)
@@ -131,6 +139,7 @@ class IndexedText private constructor(
 
     /** Explicit integrity check for storage management. Opening a book stays constant time. */
     internal suspend fun validateIndex() = withContext(Dispatchers.IO) {
+        pages?.validate()
         readRanges(0) { true }
         Unit
     }

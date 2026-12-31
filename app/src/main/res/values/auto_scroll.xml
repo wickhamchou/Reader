@@ -1,0 +1,15 @@
+<resources>
+    <string name="reader_auto_scroll">自动滚屏</string>
+    <string name="reader_auto_short">滚屏</string>
+    <string name="reader_auto_speed">滚屏速度</string>
+    <string name="reader_auto_speed_value">约 %1$d 秒/屏</string>
+    <string name="reader_auto_percent">滚屏速度 %1$d%%</string>
+    <string name="reader_auto_zero">0% · 静止</string>
+    <string name="reader_auto_zero_hint">滚屏速度 0% · 上滑继续</string>
+    <string name="reader_auto_gestures">轻点正文暂停，再点继续。上滑加速，下滑减速，左右滑动退出滚屏。</string>
+    <string name="reader_auto_stop">停止滚屏</string>
+    <string name="reader_auto_exited">滚屏已退出</string>
+    <string name="reader_auto_resume">继续滚屏</string>
+    <string name="reader_auto_pause">暂停滚屏</string>
+    <string name="reader_auto_end">已到书末</string>
+</resources>

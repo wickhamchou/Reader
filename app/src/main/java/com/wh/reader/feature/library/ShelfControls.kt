@@ -47,6 +47,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wh.reader.R
+import com.wh.reader.core.ui.hapticClick
 
 @Composable
 internal fun ShelfTabs(
@@ -68,7 +69,7 @@ internal fun ShelfTabs(
                 val selected = active == index
                 Tab(
                     selected = selected,
-                    onClick = { onSelect(index) },
+                    onClick = if (selected) ({}) else hapticClick { onSelect(index) },
                     unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                     text = {
                         Row(
@@ -93,19 +94,19 @@ internal fun ShelfTabs(
         if (canManage && active > 0) {
             var open by remember { mutableStateOf(false) }
             Box {
-                IconButton(onClick = { open = true }) {
+                IconButton(onClick = hapticClick { open = true }) {
                     Icon(painterResource(R.drawable.ic_book_more), stringResource(R.string.shelf_manage))
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.shelf_rename)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_edit), null) },
-                        onClick = { open = false; onRename() },
+                        onClick = hapticClick { open = false; onRename() },
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.shelf_delete)) },
                         leadingIcon = { Icon(painterResource(R.drawable.ic_delete), null) },
-                        onClick = { open = false; onRemove() },
+                        onClick = hapticClick { open = false; onRemove() },
                     )
                 }
             }
@@ -157,17 +158,18 @@ internal fun EditShelves(
                             }
                         }
                         val state = changes[page.id]?.let { ToggleableState(it) } ?: initial
+                        val toggle = hapticClick {
+                            val next = when (state) {
+                                ToggleableState.On -> ToggleableState.Off
+                                ToggleableState.Off -> if (initial == ToggleableState.Indeterminate) initial else ToggleableState.On
+                                ToggleableState.Indeterminate -> ToggleableState.On
+                            }
+                            changes = if (next == initial) changes - page.id
+                            else changes + (page.id to (next == ToggleableState.On))
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                                .triStateToggleable(state, role = Role.Checkbox) {
-                                    val next = when (state) {
-                                        ToggleableState.On -> ToggleableState.Off
-                                        ToggleableState.Off -> if (initial == ToggleableState.Indeterminate) initial else ToggleableState.On
-                                        ToggleableState.Indeterminate -> ToggleableState.On
-                                    }
-                                    changes = if (next == initial) changes - page.id
-                                    else changes + (page.id to (next == ToggleableState.On))
-                                },
+                                .triStateToggleable(state, role = Role.Checkbox, onClick = toggle),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(16.dp),
                         ) {
@@ -190,16 +192,16 @@ internal fun EditShelves(
                     )
                     LaunchedEffect(focus) { focus.requestFocus() }
                 } else {
-                    TextButton(onClick = { editing = true }) {
+                    TextButton(onClick = hapticClick { editing = true }) {
                         Text(stringResource(R.string.shelf_assign_new))
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = save, enabled = enabled) { Text(stringResource(R.string.book_dialog_save)) }
+            TextButton(onClick = hapticClick(save), enabled = enabled) { Text(stringResource(R.string.book_dialog_save)) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) } },
+        dismissButton = { TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) } },
     )
 }
 
@@ -212,10 +214,10 @@ internal fun DeleteShelf(name: String, onConfirm: () -> Unit, onDismiss: () -> U
             Text(stringResource(R.string.shelf_delete_message, name), Modifier.verticalScroll(rememberScrollState()))
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = hapticClick(onConfirm)) {
                 Text(stringResource(R.string.shelf_delete), color = MaterialTheme.colorScheme.error)
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) } },
+        dismissButton = { TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) } },
     )
 }

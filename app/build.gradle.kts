@@ -49,6 +49,13 @@ android {
 }
 
 dependencies {
+    implementation(libs.jsoup)
+    implementation(libs.commonmark)
+    implementation(libs.archive)
+    implementation(libs.re2j)
+    implementation(libs.djvu)
+    implementation(libs.jchm)
+    implementation(libs.rtf)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.foundation)

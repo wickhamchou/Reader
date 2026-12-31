@@ -49,6 +49,7 @@ import com.wh.reader.ReaderApplication
 import com.wh.reader.core.ui.BookIllustration
 import com.wh.reader.core.ui.EmptyState
 import com.wh.reader.core.ui.PageHeader
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.database.Book
 import kotlinx.coroutines.launch
 
@@ -135,7 +136,7 @@ fun LibraryScreen(onRead: (Long) -> Unit) {
         },
         floatingActionButton = {
             if (page.books.isNotEmpty() && query == null && selected.isEmpty()) {
-                FloatingActionButton(chooseFile) {
+                FloatingActionButton(onClick = hapticClick(chooseFile)) {
                     Icon(painterResource(R.drawable.ic_add), stringResource(R.string.library_import))
                 }
             }
@@ -150,7 +151,7 @@ fun LibraryScreen(onRead: (Long) -> Unit) {
                 shelf.loading -> CircularProgressIndicator()
                 shelf.failed -> {
                     Text(stringResource(R.string.library_load_error))
-                    TextButton(onClick = model::retry) { Text(stringResource(R.string.library_retry)) }
+                    TextButton(onClick = hapticClick(model::retry)) { Text(stringResource(R.string.library_retry)) }
                 }
                 else -> {
                     if (shelf.pages.size > 1 && selected.isEmpty()) {
@@ -274,7 +275,7 @@ private fun EmptyShelf(all: Boolean, chooseFile: () -> Unit) {
         hint = if (all) R.string.library_empty_hint else R.string.shelf_empty_hint,
         illustration = { BookIllustration(it) },
         action = {
-            Button(onClick = chooseFile) {
+            Button(onClick = hapticClick(chooseFile)) {
                 Icon(painterResource(R.drawable.ic_add), null, Modifier.size(ButtonDefaults.IconSize))
                 Spacer(Modifier.size(ButtonDefaults.IconSpacing))
                 Text(stringResource(R.string.library_import))
@@ -298,7 +299,8 @@ private fun rememberDocumentPicker(model: LibraryViewModel, currentShelf: Long?)
         encoding = charset
         fingerprint = expected
         target = currentShelf
-        val types = arrayOf("text/plain", "application/octet-stream")
+        // SAF providers may assign no specific MIME type to e-books and archives.
+        val types = arrayOf("*/*")
         try {
             if (expected == null) multiple.launch(types) else repair.launch(types)
         } catch (_: ActivityNotFoundException) {

@@ -38,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.wh.reader.R
 import com.wh.reader.core.ui.BookCover
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.database.Book
 
 @Composable
@@ -74,7 +75,7 @@ fun BookCollection(
                 .semantics { if (selecting) this.selected = checked }
                 .combinedClickable(
                     role = Role.Button,
-                    onClick = { onOpen(book) },
+                    onClick = hapticClick { onOpen(book) },
                     onClickLabel = when {
                         checked -> stringResource(R.string.book_unselect)
                         selecting -> stringResource(R.string.book_select)
@@ -140,7 +141,7 @@ private fun BookAction(
             }
         }
     } else {
-        IconButton(onClick = { onManage(book) }, modifier = modifier.size(48.dp)) {
+        IconButton(onClick = hapticClick { onManage(book) }, modifier = modifier.size(48.dp)) {
             Icon(
                 painter = painterResource(R.drawable.ic_book_more),
                 contentDescription = stringResource(R.string.book_manage_title, book.title),

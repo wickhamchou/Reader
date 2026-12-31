@@ -7,10 +7,21 @@ import com.wh.reader.data.database.BookEntity
 import com.wh.reader.data.database.ReaderDatabase
 import com.wh.reader.data.database.ReadingHistory
 import com.wh.reader.data.database.ReadingProgress
+import com.wh.reader.data.datasource.CHAPTER_RULE_FILE
 import com.wh.reader.data.datasource.IndexedText
+import com.wh.reader.data.datasource.NAME_RULE_FILE
+import com.wh.reader.data.datasource.NameRule
 import com.wh.reader.data.datasource.TxtDocuments
-import com.wh.reader.data.datasource.TxtNormalizer
 import com.wh.reader.data.datasource.UnsupportedBookException
+import com.wh.reader.data.datasource.formats.BookFormat
+import com.wh.reader.data.datasource.formats.importDocument
+import com.wh.reader.data.datasource.formats.pageCount
+import com.wh.reader.data.datasource.formats.sourceCharset
+import com.wh.reader.data.datasource.formats.sourceFormat
+import com.wh.reader.data.datasource.loadNameRules
+import com.wh.reader.data.datasource.loadNames
+import com.wh.reader.data.datasource.saveNameRules
+import com.wh.reader.data.datasource.saveNames
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -43,16 +54,32 @@ class BookRepository(
     private val documents = TxtDocuments(resolver)
     private val writes = Mutex()
     private val progressWrites = Mutex()
+    private val nameWrites = Mutex()
     val books = dao.observe()
     val bookCount = dao.observeCount()
     val history = dao.observeHistory()
 
     suspend fun openBook(id: Long): OpenBook {
         val entry = dao.book(id) ?: throw IOException("Book removed")
-        val document = IndexedText.open(File(root, entry.directory), entry.charCount)
+        val document = openDocument(entry)
         // An immediate reopen must see the previous session's final checkpoint.
         val progress = progressWrites.withLock { dao.progress(id) }
         return OpenBook(entry.title, document, progress)
+    }
+
+    // A new reader can open while the previous reader's writes are still pending.
+    internal suspend fun loadNames(document: IndexedText) = nameWrites.withLock {
+        document.loadNames() to root.loadNameRules()
+    }
+
+    // Null leaves that scope alone; an empty list clears it.
+    internal suspend fun saveNames(
+        document: IndexedText,
+        rules: List<NameRule>? = null,
+        globalRules: List<NameRule>? = null,
+    ) = nameWrites.withLock {
+        if (rules != null) document.saveNames(rules)
+        if (globalRules != null) root.saveNameRules(globalRules)
     }
 
     internal suspend fun saveProgress(progress: ReadingProgress, visit: ReadingVisit) {
@@ -104,7 +131,7 @@ class BookRepository(
         writes.withLock {
             val name = documents.displayName(uri)
             if (name.isNotBlank()) onName(name)
-            if (!name.endsWith(".txt", ignoreCase = true)) throw UnsupportedBookException()
+            val format = BookFormat.of(name) ?: throw UnsupportedBookException()
             val token = UUID.randomUUID().toString()
             val staging = File(root, "pending-$token")
             if (!staging.mkdirs()) throw IOException("Cannot create temporary directory")
@@ -116,12 +143,21 @@ class BookRepository(
                     throw WrongSourceException()
                 }
                 if (existing != null && isAvailable(existing)) throw DuplicateBookException()
-                val text = TxtNormalizer.normalize(
-                    source, File(staging, "content.txt"), File(staging, "index.bin"),
-                    existing?.encoding ?: forcedEncoding,
-                )
+                // A renamed repair source can have a different suffix. Keep the original
+                // parser and offsets so that previous reading positions remain meaningful.
+                val type = existing?.sourceFormat ?: format
+                val encoding = if (existing != null) existing.sourceCharset else forcedEncoding
+                val text = importDocument(source, type, encoding)
+                if (existing != null) {
+                    if (existing.charCount != text.charCount) throw WrongSourceException()
+                    val previous = File(root, existing.directory)
+                    for (name in listOf(NAME_RULE_FILE, CHAPTER_RULE_FILE)) {
+                        val file = File(previous, name)
+                        if (file.isFile) file.copyTo(File(staging, name))
+                    }
+                }
                 val book = BookEntity(
-                    title = name.dropLast(4).trim().ifEmpty { name },
+                    title = name.dropLast(format.suffix.length + 1).trim().ifEmpty { name },
                     directory = "book-$token",
                     fingerprint = fingerprint,
                     fileSize = source.length(),
@@ -177,10 +213,16 @@ class BookRepository(
         }
     }
 
+    private suspend fun openDocument(book: BookEntity): IndexedText {
+        val document = IndexedText.open(File(root, book.directory), book.charCount)
+        if (book.pageCount != null && document.pages?.fixedLayout != true) throw IOException("Missing page index")
+        return document
+    }
+
     // Only details and duplicate imports need the full index check. Opening the
     // reader still checks just the endpoints and the blocks it actually reads.
     suspend fun isAvailable(book: BookEntity): Boolean = try {
-        IndexedText.open(File(root, book.directory), book.charCount).validateIndex()
+        openDocument(book).validateIndex()
         true
     } catch (_: IOException) {
         false

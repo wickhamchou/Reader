@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.wh.reader.core.designsystem.HanScript
 import com.wh.reader.core.designsystem.ReadingAlign
 import com.wh.reader.core.designsystem.ReadingFont
 import com.wh.reader.core.designsystem.ReadingPaper
@@ -20,6 +21,7 @@ import com.wh.reader.data.datasource.ReaderAssets
 import com.wh.reader.data.repository.ReadingPreferences
 import com.wh.reader.data.repository.ReadingProblem
 import com.wh.reader.data.repository.ReadingProfile
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -48,7 +50,8 @@ class ReadingPreferencesTest {
         val expected = ReadingStyle(
             size = 26, font = ReadingFont.Serif, weight = 600, lineHeight = 2.15f,
             letterSpacing = 1.25f, paragraphSpacing = 12, indent = 3, align = ReadingAlign.Justify,
-            leftMargin = 22, rightMargin = 26, topMargin = 34, bottomMargin = 30,
+            script = HanScript.Traditional, chineseLayout = true,
+            leftMargin = 0, rightMargin = 45, topMargin = 34, bottomMargin = 30,
             showStatusBar = true, showNavigationBar = true,
             followSystem = true, manualDark = true,
             light = ReadingPaper(theme = ReadingTheme.MonetDark, monetTransparency = 37),
@@ -110,7 +113,7 @@ class ReadingPreferencesTest {
                 it[stringPreferencesKey("reading_light_image_file")] = "asset-00000000-0000-0000-0000-000000000000"
                 it[booleanPreferencesKey("reading_light_use_image")] = true
                 it[stringPreferencesKey("reading_dark_theme")] = "Unknown"
-                it[intPreferencesKey("reading_left")] = 36
+                it[intPreferencesKey("reading_left_percent")] = 36
             }
         }
         withStore { _, reading ->
@@ -127,9 +130,53 @@ class ReadingPreferencesTest {
     }
 
     @Test
+    fun legacyDpMarginsMigrateForDefaultsAndUnopenedBooksWithoutOverwritingPercentages() = runBlocking {
+        val oldLeft = intPreferencesKey("reading_left")
+        val oldRight = intPreferencesKey("reading_right")
+        val newLeft = intPreferencesKey("reading_left_percent")
+        val newRight = intPreferencesKey("reading_right_percent")
+        val oldBookLeft = intPreferencesKey("book.7.reading_left")
+        val oldBookRight = intPreferencesKey("book.7.reading_right")
+        val bookRight = intPreferencesKey("book.7.reading_right_percent")
+        withStore { store, _ ->
+            store.edit {
+                it[oldLeft] = 20
+                it[oldRight] = 40
+                it[intPreferencesKey("book.7.reading_size")] = 24
+                it[oldBookLeft] = 0
+                it[oldBookRight] = 20
+                it[bookRight] = 43
+                it[intPreferencesKey("book.7.reading_top")] = 24
+            }
+        }
+        val width = context.resources.configuration.smallestScreenWidthDp
+            .takeIf { it > 0 } ?: context.resources.configuration.screenWidthDp
+        withStore { store, reading ->
+            val restored = reading.defaults.style.value
+            assertEquals((100f * 20 / width).roundToInt(), restored.leftMargin)
+            assertEquals((100f * 40 / width).roundToInt(), restored.rightMargin)
+            val saved = store.data.first()
+            assertFalse(oldLeft in saved)
+            assertFalse(oldRight in saved)
+            assertFalse(oldBookLeft in saved)
+            assertFalse(oldBookRight in saved)
+            assertEquals(restored.leftMargin, saved[newLeft])
+            assertEquals(restored.rightMargin, saved[newRight])
+        }
+        withStore { _, reading ->
+            val book = reading.openReady(7).style.value
+            assertEquals(0, book.leftMargin)
+            assertEquals(43, book.rightMargin)
+            assertEquals(24, book.topMargin)
+            assertFalse(book.doublePage)
+        }
+    }
+
+    @Test
     fun perBookSnapshotsSurviveFastSwitchesAndResetResumesInheritance() = runBlocking {
         val first = ReadingStyle(
-            size = 30, leftMargin = 32, topMargin = 0, showStatusBar = true,
+            size = 30, leftMargin = 31, topMargin = 0, showStatusBar = true, doublePage = true,
+            script = HanScript.Simplified, chineseLayout = true,
             dark = ReadingPaper(theme = ReadingTheme.Green),
         )
         val second = ReadingStyle(

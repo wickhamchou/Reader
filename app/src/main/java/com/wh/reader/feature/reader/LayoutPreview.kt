@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 
 internal val LocalStylePreview = staticCompositionLocalOf<LayoutPreview> { error("Missing reading style panel") }
 
-internal class LayoutPreview(val idleAlpha: Float = 1f) {
+internal class LayoutPreview(val revealOnAllSliders: Boolean = false) {
     val rows = mutableStateMapOf<SliderState, Rect>()
 }
 
@@ -44,8 +44,7 @@ internal fun Modifier.previewSlider(
     revealPage: Boolean,
 ): Modifier {
     val preview = LocalStylePreview.current
-    // All settings sliders need protection. In a book only layout adjustments reveal the page.
-    if (!revealPage && preview.idleAlpha == 1f) return this
+    if (!revealPage && !preview.revealOnAllSliders) return this
     val pressed by interactions.collectIsPressedAsState()
     if (!pressed && !slider.isDragging) return this
     DisposableEffect(preview, slider) {
@@ -57,7 +56,6 @@ internal fun Modifier.previewSlider(
 @Composable
 internal fun Modifier.previewPanel(preview: LayoutPreview?): Modifier {
     if (preview == null) return this
-    val idleAlpha = preview.idleAlpha
     val rows = preview.rows
     var origin by remember { mutableStateOf(Offset.Zero) }
     // Retain the cutout during the return animation so the released row never flashes dim.
@@ -72,7 +70,6 @@ internal fun Modifier.previewPanel(preview: LayoutPreview?): Modifier {
         .graphicsLayer {
             val masking = active || focus > 0f
             compositingStrategy = if (masking) CompositingStrategy.Offscreen else CompositingStrategy.Auto
-            alpha = if (masking) 1f else idleAlpha
         }
         .drawWithCache {
             if (rows.isNotEmpty()) {
@@ -91,12 +88,8 @@ internal fun Modifier.previewPanel(preview: LayoutPreview?): Modifier {
                 drawContent()
                 if (!active && focus <= 0f) return@onDrawWithContent
                 // Fade the composited panel once, without erasing the page underneath it.
-                val opacity = idleAlpha + (.3f - idleAlpha) * focus
                 clipPath(cutout, ClipOp.Difference) {
-                    drawRect(Color.Black, alpha = 1f - opacity, blendMode = BlendMode.DstOut)
-                }
-                if (!active && idleAlpha < 1f) {
-                    drawPath(cutout, Color.Black, alpha = (1f - idleAlpha) * (1f - focus), blendMode = BlendMode.DstOut)
+                    drawRect(Color.Black, alpha = .7f * focus, blendMode = BlendMode.DstOut)
                 }
             }
         }

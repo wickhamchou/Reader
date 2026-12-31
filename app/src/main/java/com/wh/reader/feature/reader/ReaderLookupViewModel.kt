@@ -4,8 +4,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wh.reader.data.datasource.Chapter
+import com.wh.reader.data.datasource.ChapterRule
 import com.wh.reader.data.datasource.IndexedText
 import com.wh.reader.data.datasource.SearchPage
+import com.wh.reader.data.datasource.chapterRule
+import com.wh.reader.data.datasource.saveChapterRule
+import com.wh.reader.data.datasource.scanChapters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,6 +21,8 @@ import kotlinx.coroutines.launch
 
 internal const val MATCHES_PER_PAGE = 60
 internal const val MAX_QUERY_LENGTH = 256
+
+internal data class ChapterIndex(val rule: ChapterRule?, val entries: List<Chapter>)
 
 internal data class LookupSearch(
     val query: String,
@@ -34,8 +40,9 @@ internal class ReaderLookupViewModel(
     private val document: IndexedText,
     private val saved: SavedStateHandle,
 ) : ViewModel() {
-    private val contents = MutableStateFlow<Result<List<Chapter>>?>(null)
+    private val contents = MutableStateFlow<Result<ChapterIndex>?>(null)
     val chapters = contents.asStateFlow()
+    val canEditChapters = document.pages?.fixedLayout != true
     private var chapterJob: Job? = null
     private val results = MutableStateFlow(LookupSearch(saved["query"] ?: "", saved["offset"] ?: 0))
     val search = results.asStateFlow()
@@ -47,13 +54,20 @@ internal class ReaderLookupViewModel(
         contents.value = null
         chapterJob = viewModelScope.launch {
             contents.value = try {
-                Result.success(document.chapters().last())
+                Result.success(previewChapters(document.chapterRule()))
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Result.failure(e)
             }
         }
+    }
+
+    suspend fun previewChapters(rule: ChapterRule?) = ChapterIndex(rule, document.scanChapters(rule).last())
+
+    suspend fun applyChapters(index: ChapterIndex) {
+        document.saveChapterRule(index.rule)
+        contents.value = Result.success(index)
     }
 
     fun editQuery(query: String) {

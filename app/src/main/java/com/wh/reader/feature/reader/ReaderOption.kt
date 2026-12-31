@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.wh.reader.core.ui.hapticToggle
 
 /** Clip the ends of the stack, so optional rows can appear without tracking their indices. */
 @Composable
@@ -57,14 +58,28 @@ internal fun ReaderOption(
 }
 
 @Composable
-internal fun ReaderSwitch(@StringRes label: Int, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ReaderSwitch(
+    @StringRes label: Int,
+    checked: Boolean,
+    @StringRes supportingText: Int? = null,
+    onChange: (Boolean) -> Unit,
+) {
     ReaderOption {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                .toggleable(checked, role = Role.Switch, onValueChange = onChange),
+                .toggleable(checked, role = Role.Switch, onValueChange = hapticToggle(onChange)),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Text(stringResource(label), style = MaterialTheme.typography.titleMedium)
+                if (supportingText != null) {
+                    Text(
+                        stringResource(supportingText),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             Switch(checked = checked, onCheckedChange = null)
         }
     }

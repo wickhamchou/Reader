@@ -1,0 +1,14 @@
+<resources>
+    <string name="rule_file_actions">规则操作</string>
+    <string name="rule_file_import">导入</string>
+    <string name="rule_file_export">导出</string>
+    <string name="rule_file_clear">清空</string>
+    <string name="rule_file_name">名字替换.json</string>
+    <string name="rule_file_picker_failed">无法打开系统文件选择器。</string>
+    <string name="rule_file_import_failed">无法导入。请选择 UTF-8 编码的 JSON 或 .replacement 规则文件。</string>
+    <string name="rule_file_export_failed">导出失败，请检查保存位置和可用空间。</string>
+    <string name="rule_file_conflict">同一原名的替换内容或启用状态不同，未导入。请先解决冲突。</string>
+    <string name="rule_file_limit">合并后将超过 %1$d 条规则，未导入。</string>
+    <string name="rule_file_too_large">规则文件超过 256 KB，未导入。</string>
+    <string name="rule_file_changed">读取文件时草稿已更改，请重新导入。</string>
+</resources>

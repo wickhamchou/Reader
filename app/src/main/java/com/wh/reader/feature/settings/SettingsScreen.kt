@@ -14,10 +14,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -29,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -41,8 +46,10 @@ import com.wh.reader.core.designsystem.ReadingFont
 import com.wh.reader.core.designsystem.ReadingPaper
 import com.wh.reader.core.designsystem.colors
 import com.wh.reader.core.ui.PageHeader
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.repository.Accent
 import com.wh.reader.data.repository.CacheRepository
+import com.wh.reader.data.repository.LibraryLicense
 import com.wh.reader.data.repository.LicenseRepository
 import com.wh.reader.data.repository.ShelfSort
 import com.wh.reader.data.repository.ThemeMode
@@ -202,29 +209,57 @@ internal fun SettingsScreen(defaults: ReadingDefaultsViewModel, onManageBooks: (
             model.update { it.copy(sort = value) }
         }
         Panel.License -> {
-            val text by model.license.collectAsStateWithLifecycle()
-            LicenseDialog(text, dismiss)
+            val licenses by model.libraryLicenses.collectAsStateWithLifecycle()
+            LicenseDialog(licenses, dismiss)
         }
         null -> Unit
     }
 }
 
 @Composable
-private fun LicenseDialog(text: String?, onDismiss: () -> Unit) {
+private fun LicenseDialog(licenses: List<LibraryLicense>?, onDismiss: () -> Unit) {
+    var selected by rememberSaveable { mutableStateOf<String?>(null) }
+    val detail = licenses?.firstOrNull { it.name == selected }
+    val listScroll = rememberScrollState()
     AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.licenses)) },
+        onDismissRequest = { if (detail != null) selected = null else onDismiss() },
+        title = { Text(detail?.name ?: stringResource(R.string.licenses)) },
         text = {
-            Column(
-                Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(stringResource(R.string.license_description))
-                if (text == null) CircularProgressIndicator() else Text(text)
+            when {
+                licenses == null -> CircularProgressIndicator()
+                detail == null -> Column(
+                    Modifier.verticalScroll(listScroll),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                ) {
+                    Text(stringResource(R.string.license_description), Modifier.padding(bottom = 12.dp))
+                    licenses.forEachIndexed { index, item ->
+                        SegmentedListItem(
+                            onClick = hapticClick { selected = item.name },
+                            shapes = ListItemDefaults.segmentedShapes(index, licenses.size),
+                            supportingContent = { Text(item.license) },
+                            trailingContent = { Icon(painterResource(R.drawable.ic_chevron_right), null) },
+                        ) { Text(item.name) }
+                    }
+                }
+                else -> SelectionContainer {
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        Text(detail.license, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                        Text(detail.credits)
+                        Text(detail.text)
+                    }
+                }
+            }
+        },
+        dismissButton = {
+            if (detail != null) {
+                TextButton(onClick = hapticClick { selected = null }) { Text(stringResource(R.string.licenses)) }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+            TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.close)) }
         },
     )
 }

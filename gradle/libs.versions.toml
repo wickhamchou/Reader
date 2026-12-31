@@ -13,8 +13,22 @@ composeBom = "2026.12.00"
 room = "2.8.4"
 datastore = "1.3.0"
 ksp = "2.3.12"
+jsoup = "1.24.1"
+commonmark = "0.24.0"
+archive = "1.1.7"
+re2j = "1.8"
+djvu = "0.1.4"
+jchm = "v0.5.4"
+rtf = "1.16.0"
 
 [libraries]
+rtf = { module = "com.github.joniles:rtfparserkit", version.ref = "rtf" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }
+commonmark = { module = "org.commonmark:commonmark", version.ref = "commonmark" }
+archive = { module = "me.zhanghai.android.libarchive:library", version.ref = "archive" }
+re2j = { module = "com.google.re2j:re2j", version.ref = "re2j" }
+djvu = { module = "com.github.axet:djvulibre", version.ref = "djvu" }
+jchm = { module = "com.github.chimenchen:jchmlib", version.ref = "jchm" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }

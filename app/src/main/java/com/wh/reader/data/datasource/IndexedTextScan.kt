@@ -18,32 +18,20 @@ data class SearchHit(
 )
 
 private const val UPDATE_INTERVAL_NS = 125_000_000L
-private const val MAX_TITLE = 100
-private const val MAX_CHAPTERS = 10_000
 private const val CONTEXT = 28
 
-private val heading = Regex(
-    """^(?:第[\s　]*[0-9０-９零〇一二三四五六七八九十百千万两兩壹贰叁肆伍陆柒捌玖拾]+[\s　]*[章回节節卷部篇集幕话話]""" +
-        """|(?:序章|序言|前言|楔子|引子|番外|尾声|尾聲|后记|後記|终章|終章)(?=$|[\s　：:·—（(一二三四五六七八九十0-9])""" +
-        """|(?:chapter|part|volume|book)\s+(?:\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten)\b""" +
-        """|(?:prologue|epilogue|preface)\b)""",
-    RegexOption.IGNORE_CASE,
-)
-
-// Avoid building a string and a regex matcher for each ordinary line of a large novel.
-// Keep these initials in sync with the anchored heading alternatives above.
-private fun titleStart(line: CharSequence): Int {
-    if (line.length > MAX_TITLE) return -1
-    val first = line.indexOfFirst { !it.isWhitespace() }
-    if (first < 0 || line[first] !in "第序前楔引番尾后後终終CcPpVvBbEe") return -1
-    return if (heading.containsMatchIn(line.subSequence(first, line.length).trimEnd())) first else -1
-}
-
-internal fun isChapterTitle(text: String) = titleStart(text) >= 0
-
-internal fun IndexedText.scanChapters(): Flow<List<Chapter>> = flow {
-    val chapters = mutableListOf<Chapter>()
-    val line = StringBuilder(MAX_TITLE)
+internal fun IndexedText.scanChapters(rule: ChapterRule?): Flow<List<Chapter>> = flow {
+    if (rule == null) {
+        readBookChapters(directory, charCount)?.let {
+            emit(it)
+            return@flow
+        }
+    }
+    val titles = ChapterTitles(rule)
+    val chapters = titles.chapters
+    // Leave room for indentation; a custom length limit applies to the trimmed title.
+    val limit = if (rule == null) MAX_TITLE else ChapterRule.MAX_LENGTH + 32
+    val line = StringBuilder(limit)
     var lineStart = 0L
     var tooLong = false
     var lastUpdate = System.nanoTime()
@@ -53,13 +41,10 @@ internal fun IndexedText.scanChapters(): Flow<List<Chapter>> = flow {
         while (from < text.length && chapters.size < MAX_CHAPTERS) {
             val newline = text.indexOf('\n', from)
             val end = if (newline < 0) text.length else newline
-            if (line.length + end - from > MAX_TITLE) tooLong = true
+            if (line.length + end - from > limit) tooLong = true
             if (!tooLong) line.append(text, from, end)
             if (newline >= 0 || start + end == charCount) {
-                if (!tooLong) {
-                    val first = titleStart(line)
-                    if (first >= 0) chapters += Chapter(line.substring(first).trimEnd(), lineStart + first)
-                }
+                titles.accept(line, lineStart, tooLong)
                 line.clear()
                 lineStart = start + end + 1
                 tooLong = false
@@ -73,7 +58,8 @@ internal fun IndexedText.scanChapters(): Flow<List<Chapter>> = flow {
         }
         chapters.size < MAX_CHAPTERS
     }
-    if (published == 0 || chapters.size != published) emit(chapters.toList())
+    val result = titles.result()
+    if (published == 0 || result.size != published) emit(result)
 }.flowOn(Dispatchers.IO).conflate()
 
 /**

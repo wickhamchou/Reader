@@ -27,6 +27,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.wh.reader.R
+import com.wh.reader.core.ui.hapticClick
 
 internal enum class Tab(val route: String, @param:StringRes val label: Int) {
     Library("library", R.string.library),
@@ -53,7 +54,7 @@ internal fun ReaderNavigationBar(
             val selected = currentRoute == tab.route
             NavigationBarItem(
                 selected = selected,
-                onClick = { if (!selected) onSelect(tab) },
+                onClick = if (selected) ({}) else hapticClick { onSelect(tab) },
                 icon = { TabIcon(tab, selected) },
                 label = { Text(stringResource(tab.label)) },
             )

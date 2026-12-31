@@ -10,6 +10,6 @@
     <string name="shelf_delete_message">删除「%1$s」后，所有书籍仍保留在「全部」中，阅读进度和记录不受影响。</string>
     <string name="shelf_assign">所属书架</string>
     <string name="shelf_empty">这个书架还没有书</string>
-    <string name="shelf_empty_hint">在「全部」中长按书籍加入此书架，也可以直接导入 TXT</string>
+    <string name="shelf_empty_hint">在「全部」中长按书籍加入此书架，也可以直接导入书籍</string>
     <string name="shelf_assign_new">新建书架并加入</string>
 </resources>

@@ -5,15 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
@@ -25,6 +26,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -63,24 +65,33 @@ internal fun ReadingStylePreview(
             }
             Box(Modifier.fillMaxSize().background(colors.background)) {
                 PaperImage(paper)
-                val sample = stringResource(R.string.reading_preview_word)
-                val paragraphs = remember(sample) { listOf(sample.repeat(150), sample.repeat(114)) }
+                val sample = stringResource(R.string.reading_preview_sample)
+                val paragraph = remember(sample, style.script) {
+                    AnnotatedString(ReadingTextTransform(style.script).apply(sample).text)
+                }
                 val textStyle = style.bodyStyle().indented(style)
                 val label = stringResource(R.string.reading_preview)
-                Column(
+                BoxWithConstraints(
                     modifier = Modifier.fillMaxSize()
                         .clickable(interactionSource = null, indication = null, onClick = onDismiss)
+                        .statusBarsPadding()
                         .readingMargins(style)
                         .testTag("reading-preview")
-                        .clearAndSetSemantics { contentDescription = label }
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(style.paragraphSpacing.dp),
+                        .clearAndSetSemantics { contentDescription = label },
                 ) {
-                    paragraphs.forEach { text ->
-                        Text(text, Modifier.fillMaxWidth(), color = colors.foreground, style = textStyle)
+                    val width = constraints.maxWidth
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(style.paragraphSpacing.dp),
+                    ) {
+                        repeat(10) {
+                            ReaderParagraph(
+                                paragraph, width, colors.foreground, textStyle, Modifier.fillMaxWidth(),
+                            )
+                        }
                     }
                 }
-                val preview = remember { LayoutPreview(idleAlpha = .84f) }
+                val preview = remember { LayoutPreview(revealOnAllSliders = true) }
                 Surface(
                     modifier = Modifier.align(Alignment.BottomCenter).imePadding().previewPanel(preview),
                     color = MaterialTheme.colorScheme.surfaceContainerLow,

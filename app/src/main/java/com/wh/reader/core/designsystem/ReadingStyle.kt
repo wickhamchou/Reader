@@ -20,6 +20,12 @@ enum class ReadingAlign(val alignment: TextAlign, @param:StringRes val label: In
     End(TextAlign.End, R.string.reading_end),
 }
 
+enum class HanScript(@param:StringRes val label: Int) {
+    Original(R.string.reading_script_original),
+    Simplified(R.string.reading_script_simplified),
+    Traditional(R.string.reading_script_traditional),
+}
+
 enum class ReadingTheme(@param:StringRes val label: Int) {
     MonetLight(R.string.reading_monet_light),
     MonetDark(R.string.reading_monet_dark),
@@ -45,6 +51,9 @@ data class ReadingImage(val bitmap: ImageBitmap, val file: String)
 
 data class CustomFont(val name: String, val family: FontFamily, val file: String)
 
+// Keep the middle 10% of the viewport available even when both margins are at their maximum.
+internal val HorizontalMarginPercent = 0..45
+
 data class ReadingStyle(
     val size: Int = 20,
     val font: ReadingFont = ReadingFont.Sans,
@@ -53,14 +62,18 @@ data class ReadingStyle(
     val lineHeight: Float = 1.65f,
     val letterSpacing: Float = 0f,
     val paragraphSpacing: Int = 8,
-    val leftMargin: Int = 20,
-    val rightMargin: Int = 20,
+    // Horizontal margins are percentages of the reading window. Vertical margins are in dp.
+    val leftMargin: Int = 5,
+    val rightMargin: Int = 5,
     val topMargin: Int = 16,
     val bottomMargin: Int = 16,
+    val doublePage: Boolean = false,
     val showStatusBar: Boolean = false,
     val showNavigationBar: Boolean = false,
     val indent: Int = 2,
     val align: ReadingAlign = ReadingAlign.Start,
+    val script: HanScript = HanScript.Original,
+    val chineseLayout: Boolean = false,
     val followSystem: Boolean = false,
     val manualDark: Boolean = false,
     val light: ReadingPaper = ReadingPaper(),

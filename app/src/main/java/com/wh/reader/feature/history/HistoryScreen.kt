@@ -54,6 +54,7 @@ import com.wh.reader.ReaderApplication
 import com.wh.reader.core.ui.EmptyState
 import com.wh.reader.core.ui.HistoryIllustration
 import com.wh.reader.core.ui.PageHeader
+import com.wh.reader.core.ui.hapticClick
 import com.wh.reader.data.database.HistoryRecord
 import java.time.LocalDate
 
@@ -72,7 +73,7 @@ fun HistoryScreen(onRead: (Long) -> Unit, onReturnToLibrary: () -> Unit) {
             PageHeader(R.string.history, actions = {
                 if (history.days.isNotEmpty()) {
                     HistorySort(history.newestFirst, model::sort)
-                    IconButton(onClick = { clearAll = true }) {
+                    IconButton(onClick = hapticClick { clearAll = true }) {
                         Icon(painterResource(R.drawable.ic_delete), stringResource(R.string.history_clear))
                     }
                 }
@@ -85,7 +86,7 @@ fun HistoryScreen(onRead: (Long) -> Unit, onReturnToLibrary: () -> Unit) {
                 history.loading -> CircularProgressIndicator()
                 history.failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(stringResource(R.string.history_load_error))
-                    TextButton(onClick = model::retry) { Text(stringResource(R.string.library_retry)) }
+                    TextButton(onClick = hapticClick(model::retry)) { Text(stringResource(R.string.library_retry)) }
                 }
                 history.days.isEmpty() -> EmptyHistory(onReturnToLibrary)
                 else -> key(history.newestFirst) {
@@ -122,7 +123,7 @@ fun HistoryScreen(onRead: (Long) -> Unit, onReturnToLibrary: () -> Unit) {
 private fun HistorySort(newestFirst: Boolean, onSort: (Boolean) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        IconButton(onClick = { expanded = true }) {
+        IconButton(onClick = hapticClick { expanded = true }) {
             Icon(painterResource(R.drawable.ic_sort), stringResource(R.string.library_sort))
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
@@ -134,7 +135,7 @@ private fun HistorySort(newestFirst: Boolean, onSort: (Boolean) -> Unit) {
                     trailingIcon = {
                         if (recent == newestFirst) Icon(painterResource(R.drawable.ic_book_check), null)
                     },
-                    onClick = {
+                    onClick = hapticClick {
                         expanded = false
                         onSort(recent)
                     },
@@ -170,7 +171,7 @@ private fun HistoryList(history: HistoryState, onRead: (Long) -> Unit, onRemove:
             itemsIndexed(records, key = { _, it -> it.id }, contentType = { _, _ -> "visit" }) { index, record ->
                 val book = record.book
                 SegmentedListItem(
-                    onClick = { onRead(book.id) },
+                    onClick = hapticClick { onRead(book.id) },
                     shapes = ListItemDefaults.segmentedShapes(index, records.size),
                     colors = ListItemDefaults.segmentedColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
                     modifier = Modifier.fillMaxWidth(),
@@ -178,7 +179,7 @@ private fun HistoryList(history: HistoryState, onRead: (Long) -> Unit, onRemove:
                 ) {
                     ReadingTimeline(record, showTotal = history.latestVisitByBook[book.id] == record.id) {
                         IconButton(
-                            onClick = { onRemove(record.id) },
+                            onClick = hapticClick { onRemove(record.id) },
                             modifier = Modifier.testTag("history-remove-${record.id}"),
                         ) {
                             Icon(painterResource(R.drawable.ic_close), stringResource(R.string.history_remove_label, book.title))
@@ -201,14 +202,14 @@ private fun ConfirmRemoval(record: HistoryRecord?, onDismiss: () -> Unit, onConf
             Text(message)
         },
         confirmButton = {
-            TextButton(onClick = onConfirm) {
+            TextButton(onClick = hapticClick(onConfirm)) {
                 Text(
                     stringResource(if (record == null) R.string.history_clear else R.string.history_remove),
                     color = MaterialTheme.colorScheme.error,
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.book_dialog_cancel)) } },
+        dismissButton = { TextButton(onClick = hapticClick(onDismiss)) { Text(stringResource(R.string.book_dialog_cancel)) } },
     )
 }
 
@@ -219,7 +220,7 @@ private fun EmptyHistory(onReturnToLibrary: () -> Unit) {
         hint = R.string.history_empty_hint,
         illustration = { HistoryIllustration(it) },
         action = {
-            FilledTonalButton(onClick = onReturnToLibrary) {
+            FilledTonalButton(onClick = hapticClick(onReturnToLibrary)) {
                 Icon(
                     painterResource(R.drawable.ic_auto_stories),
                     contentDescription = null,

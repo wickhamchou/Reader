@@ -22,6 +22,12 @@ internal data class ReadingWindow(
     val passages: List<Passage>,
     val lastBlock: Boolean,
 ) {
+    fun contains(position: Long): Boolean {
+        val last = passages.last()
+        val end = last.start + last.text.length + if (last.paragraphEnd) 1 else 0
+        return position >= passages.first().start && position < end
+    }
+
     fun indexAt(position: Long): Int {
         val index = passages.binarySearchBy(position) { it.start }
         return if (index >= 0) index else (-index - 2).coerceAtLeast(0)

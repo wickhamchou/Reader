@@ -1,5 +1,5 @@
 <resources>
-    <string name="library_import">导入 TXT</string>
+    <string name="library_import">导入书籍</string>
     <string name="library_search">搜索书名</string>
     <string name="library_close_search">退出搜索</string>
     <string name="library_clear_search">清空搜索</string>
@@ -21,7 +21,7 @@
     <string name="import_repaired">已恢复书籍副本</string>
     <string name="import_empty">文件没有可读内容</string>
     <string name="import_invalid">无法读取文本，请检查格式或手动选择编码</string>
-    <string name="import_unsupported">只支持 .txt 文件</string>
+    <string name="import_unsupported">暂时无法读取此格式，请检查文件是否完整或已加密</string>
     <string name="import_duplicate">这本书已在书架中</string>
     <string name="import_mismatch">与原文件内容不一致，请重选</string>
     <string name="import_denied">没有读取权限，请重新选择文件</string>
