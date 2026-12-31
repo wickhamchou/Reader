@@ -1,7 +1,6 @@
 *.iml
 .gradle
 /.kotlin/
-*.apk
 *.apk.idsig
 *.aab
 *.jks
