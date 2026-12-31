@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The spine and bookmark are cut out so they survive monochrome tinting. -->
+    <path
+        android:fillColor="@color/launcher_page"
+        android:pathData="M27,38 Q27,34 31,34 C40,34 46,36 52,41 V75 C46,71 40,69 31,69 Q27,69 27,65 Z" />
+    <path
+        android:fillColor="@color/launcher_bookmark_page"
+        android:pathData="M56,41 Q60,37.8 64,36.3 V54 L69,50 L74,54 V34.1 L77,34 Q81,34 81,38 V65 Q81,69 77,69 C68,69 62,71 56,75 Z" />
+</vector>

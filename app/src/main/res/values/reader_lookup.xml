@@ -1,0 +1,20 @@
+<resources>
+    <string name="reader_lookup_search">搜索正文</string>
+    <string name="reader_lookup_placeholder">输入关键词</string>
+    <string name="reader_lookup_limit">最多输入 %1$d 个字符</string>
+    <string name="reader_lookup_clear">清空</string>
+    <string name="reader_lookup_progress">已找到 %1$d 处</string>
+    <string name="reader_lookup_count">共 %1$d 处</string>
+    <string name="reader_lookup_no_matches">没有找到匹配的内容</string>
+    <string name="reader_lookup_previous">上一页</string>
+    <string name="reader_lookup_next">下一页</string>
+    <string name="reader_lookup_page">第 %1$d 页</string>
+    <string name="reader_lookup_chapters">目录</string>
+    <string name="reader_lookup_percent">%1$.1f%%</string>
+    <string name="reader_lookup_no_chapters">未识别到章节标题，可以按阅读进度跳转。</string>
+    <string name="reader_lookup_input">阅读进度（％）</string>
+    <string name="reader_lookup_range">请输入 0 到 100 之间的数值</string>
+    <string name="reader_lookup_jump">跳转</string>
+    <string name="reader_lookup_error">正文读取失败</string>
+    <string name="reader_lookup_retry">重试</string>
+</resources>

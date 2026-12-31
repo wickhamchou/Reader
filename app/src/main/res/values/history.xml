@@ -1,0 +1,27 @@
+<resources>
+    <string name="history_today">今天</string>
+    <string name="history_yesterday">昨天</string>
+    <string name="history_date">%1$d月%2$d日</string>
+    <string name="history_full_date">%1$d年%2$d月%3$d日</string>
+    <string name="history_sort_newest">最近阅读在前</string>
+    <string name="history_sort_oldest">最早阅读在前</string>
+    <string name="history_saved">最后保存</string>
+    <string name="history_start_time">打开时间 %1$s</string>
+    <string name="history_end_time">关闭时间 %1$s</string>
+    <string name="history_cross_day">%1$d月%2$d日 %3$s</string>
+    <string name="history_visit">本次 %1$s</string>
+    <string name="history_total">累计 %1$s</string>
+    <string name="history_duration_short">不足 1 秒</string>
+    <string name="history_duration_seconds">%1$d 秒</string>
+    <string name="history_duration_minutes">%1$d 分钟</string>
+    <string name="history_duration_hours">%1$d 小时 %2$d 分钟</string>
+    <string name="history_remove_label">删除《%1$s》的阅读记录</string>
+    <string name="history_remove">删除记录</string>
+    <string name="history_clear">清空阅读记录</string>
+    <string name="history_remove_title">删除这条记录？</string>
+    <string name="history_clear_title">清空全部阅读记录？</string>
+    <string name="history_remove_message">只删除《%1$s》的这一次阅读记录，保留书籍、阅读进度和其他记录。</string>
+    <string name="history_clear_message">清空后将无法恢复记录。书架中的书籍和阅读进度都会保留。</string>
+    <string name="history_load_error">阅读记录暂时无法加载</string>
+    <string name="history_remove_error">未能删除记录，请重试</string>
+</resources>

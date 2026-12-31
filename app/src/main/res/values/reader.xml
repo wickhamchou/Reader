@@ -1,0 +1,8 @@
+<resources>
+    <string name="reader_toggle">显示或隐藏阅读工具栏</string>
+    <string name="reader_back">退出阅读</string>
+    <string name="reader_progress">阅读进度</string>
+    <string name="reader_missing">无法打开正文</string>
+    <string name="reader_restore_hint">请返回书架，点书籍上的更多按钮，在详情中重新选择 TXT 原文件。</string>
+    <string name="reader_save_failed">进度未能保存，请检查可用空间</string>
+</resources>

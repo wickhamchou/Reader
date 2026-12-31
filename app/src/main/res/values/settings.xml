@@ -1,0 +1,34 @@
+<resources>
+    <string name="settings_failed">无法读写设置，请检查存储空间后重试</string>
+    <string name="theme_system">跟随系统</string>
+    <string name="theme_black">AMOLED 纯黑</string>
+    <string name="theme_black_summary">深色模式下使用纯黑背景</string>
+    <string name="theme_accent">应用配色</string>
+    <string name="accent_jade">玉青</string>
+    <string name="accent_iris">鸢尾紫</string>
+    <string name="accent_rose">玫瑰红</string>
+    <string name="accent_ocean">海蓝</string>
+    <string name="settings_reading">默认阅读样式</string>
+    <string name="reading_inherit_style">使用默认样式，调整仅对本书生效</string>
+    <string name="reading_book_style">本书专属样式</string>
+    <string name="reading_reset_style">恢复默认</string>
+    <string name="settings_font">字体与字号</string>
+    <string name="settings_font_summary">%1$s · %2$d sp</string>
+    <string name="settings_typeset">排版与边距</string>
+    <string name="settings_typeset_summary">%1$.2f 倍行高 · 段距 %2$d dp · 缩进 %3$d 字</string>
+    <string name="settings_paper">阅读主题</string>
+    <string name="settings_paper_pair">浅色：%1$s · 深色：%2$s</string>
+    <string name="settings_layout">默认布局</string>
+    <string name="settings_grid">网格</string>
+    <string name="settings_list">列表</string>
+    <string name="settings_sort">默认排序</string>
+    <string name="settings_covers">显示书籍封面</string>
+    <string name="settings_data">数据管理</string>
+    <string name="settings_books">管理书籍</string>
+    <string name="settings_books_count">已导入 %1$d 本 · 前往书架管理</string>
+    <string name="settings_clear_cache">清理缓存</string>
+    <string name="settings_cache_released">已释放 %1$s</string>
+    <string name="settings_cache_empty">暂无可清理的缓存</string>
+    <string name="settings_cache_failed">无法访问缓存，点按重试</string>
+    <string name="settings_calculating">正在统计…</string>
+</resources>

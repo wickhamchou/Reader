@@ -1,0 +1,19 @@
+<resources>
+    <string name="book_details_title">书籍详情</string>
+    <string name="book_rename">修改书名</string>
+    <string name="book_remove">移出书架</string>
+    <string name="book_excerpt">开篇摘录</string>
+    <string name="book_format_size">%1$s · %2$s</string>
+    <string name="book_character_count">%1$,d 个字符</string>
+    <string name="book_source_name">原文件：%1$s</string>
+    <string name="book_import_time">导入时间：%1$s</string>
+    <string name="book_file_missing">书籍副本缺失或不完整。请选择导入时的 TXT 原文件来恢复这本书。</string>
+    <string name="book_restore_original">重选原文件并恢复</string>
+    <string name="book_name">书名</string>
+    <string name="book_name_empty">书名不能为空</string>
+    <string name="book_dialog_save">保存</string>
+    <string name="book_dialog_cancel">取消</string>
+    <string name="book_remove_question">移出书架？</string>
+    <string name="book_remove_single">将删除《%1$s》在应用内的副本和阅读记录。原 TXT 文件会保留。</string>
+    <string name="book_remove_multiple">将删除所选 %1$d 本书在应用内的副本和阅读记录。原 TXT 文件会保留。</string>
+</resources>

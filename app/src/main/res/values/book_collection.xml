@@ -1,0 +1,8 @@
+<resources>
+    <string name="book_select">选择书籍</string>
+    <string name="book_unselect">取消选择</string>
+    <string name="book_manage_title">管理《%1$s》</string>
+    <string name="book_progress_percent">%1$d%%</string>
+    <string name="book_progress_time">%1$s · %2$s</string>
+    <string name="book_unread">未读</string>
+</resources>

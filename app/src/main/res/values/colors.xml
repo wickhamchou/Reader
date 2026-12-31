@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 13: primary container, primary and on-primary-container tones. -->
+    <color name="launcher_container">@android:color/system_accent1_100</color>
+    <color name="launcher_page">@android:color/system_accent1_600</color>
+    <color name="launcher_bookmark_page">@android:color/system_accent1_900</color>
+</resources>

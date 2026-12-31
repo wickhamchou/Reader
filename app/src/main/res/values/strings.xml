@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Reader</string>
+    <string name="library">书架</string>
+    <string name="history">阅读记录</string>
+    <string name="settings">设置</string>
+    <string name="library_count">%1$d 本</string>
+    <string name="library_empty">书架还是空的</string>
+    <string name="library_empty_hint">导入的 TXT 书籍会显示在这里</string>
+    <string name="history_empty">还没有阅读记录</string>
+    <string name="history_empty_hint">读过的书会按最近阅读时间排列</string>
+    <string name="back_to_library">返回书架</string>
+    <string name="appearance">外观</string>
+    <string name="theme_mode">主题模式</string>
+    <string name="theme_system_light">跟随系统 · 浅色</string>
+    <string name="theme_system_dark">跟随系统 · 深色</string>
+    <string name="dynamic_color">动态颜色</string>
+    <string name="dynamic_color_summary">使用系统配色，关闭后可自选颜色</string>
+    <string name="about">关于</string>
+    <string name="app_intro">本地 TXT 阅读器 · 版本 %1$s</string>
+    <string name="licenses">开源许可</string>
+    <string name="license_description">AndroidX、Kotlin、Kotlin 协程和 Material Icons 使用 Apache License 2.0。</string>
+    <string name="close">关闭</string>
+</resources>
